@@ -160,7 +160,7 @@ export async function getUserConversations(userId: string) {
   return prisma.conversation.findMany({
     where: {
       members: {
-        some: { userId },
+        some: { userId, hiddenAt: null, },
       },
     },
     orderBy: {
@@ -447,5 +447,39 @@ export async function transferGroupOwnership(
       previousOwnerId: requesterId,
       newOwnerId,
     };
+  });
+}
+
+export async function hideDirectConversation(
+  userId: string,
+  conversationId: string,
+) {
+  const member = await prisma.conversationMember.findFirst({
+    where: {
+      conversationId,
+      userId,
+      conversation: {
+        type: "DIRECT",
+      },
+    },
+    select: {
+      conversationId: true,
+    },
+  });
+
+  if (!member) {
+    throw new Error("DIRECT_CONVERSATION_NOT_FOUND");
+  }
+
+  return prisma.conversationMember.update({
+    where: {
+      conversationId_userId: {
+        conversationId,
+        userId,
+      },
+    },
+    data: {
+      hiddenAt: new Date(),
+    },
   });
 }

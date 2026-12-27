@@ -81,7 +81,7 @@ export async function createGroupConversation(
       },
     }
   );
-
+    
   return response.data.conversation;
 }
 
@@ -148,6 +148,22 @@ export async function transferGroupOwnership(
   const response = await api.patch(
     `/conversations/${conversationId}/ownership`,
     { newOwnerId },
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  return response.data;
+}
+
+export async function hideDirectConversation(
+  conversationId: string,
+  token: string
+) {
+  const response = await api.delete(
+    `/conversations/${conversationId}`,
     {
       headers: {
         Authorization: `Bearer ${token}`,

@@ -5,6 +5,7 @@ import {
   createDirect,
   createGroup,
   getConversations,
+  hideDirectConversationController,
   leaveGroupController,
   removeGroupMemberController,
   transferOwnershipController,
@@ -21,5 +22,6 @@ router.post("/:conversationId/members", addGroupMemberController);
 router.delete("/:conversationId/members", removeGroupMemberController);
 router.delete("/:conversationId/leave", leaveGroupController);
 router.patch("/:conversationId/ownership", transferOwnershipController);
+router.delete("/:conversationId", hideDirectConversationController);
 
 export default router;

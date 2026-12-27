@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 
-import { useConversations } from "../chat.hooks";
+import { useConversations, useHideDirectConversation } from "../chat.hooks";
 import { useAuthStore } from "../../auth/auth.store";
 import { useLogout } from "../../auth/auth.hooks";
 
@@ -37,6 +37,7 @@ export function ChatPage() {
     const logout = useLogout();
     const setOnline = usePresenceStore((state) => state.setOnline);
     const setOffline = usePresenceStore((state) => state.setOffline);
+    const hideDirectMutation = useHideDirectConversation();
     const lastSeen = usePresenceStore((state) => state.lastSeen);
     const onlineUserIds = usePresenceStore(
         (state) => state.onlineUserIds
@@ -642,7 +643,43 @@ export function ChatPage() {
                             </button>
                         )}
 
-                        <div ref={settingsRef} className="relative">
+                        {selectedConversation?.type === "DIRECT" && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (!window.confirm("آیا از حذف این گفتگو مطمئن هستید؟")) {
+                                        return;
+                                    }
+
+                                    hideDirectMutation.mutate(selectedConversation.id, {
+                                        onSuccess: () => {
+                                            setSelectedConversation(null);
+                                            setReplyingTo(null);
+                                        },
+                                    });
+                                }}
+                                disabled={hideDirectMutation.isPending}
+                                title="حذف گفتگو"
+                                aria-label="حذف گفتگو"
+                                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    className="h-5 w-5"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"
+                                    />
+                                </svg>
+                            </button>
+                        )}
+
+                        <div ref={settingsRef} className="hidden sm:block relative">
                             <button
                                 type="button"
                                 onClick={() => setIsSettingsOpen((prev) => !prev)}

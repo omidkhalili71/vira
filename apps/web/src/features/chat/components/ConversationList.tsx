@@ -1,5 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Conversation } from "../chat.api";
+import { ProfileModal } from "../../auth/components/ProfileModal";
+import Setting from "../../../assets/images/settings.svg"
+import { useLogout } from "../../auth/auth.hooks";
 
 interface Props {
   conversations: Conversation[];
@@ -31,6 +34,11 @@ export function ConversationList({
   onNewGroup,
 }: Props) {
   const [search, setSearch] = useState("");
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const logout = useLogout();
+
 
   function getConversationName(conversation: Conversation) {
     if (conversation.type === "GROUP") {
@@ -77,7 +85,7 @@ export function ConversationList({
         .toLowerCase()
         .includes(normalizedSearch)
     );
-  }, [conversations, search, currentUserId]);
+  }, [conversations, search, getConversationName]);
 
   return (
     <aside
@@ -137,6 +145,43 @@ export function ConversationList({
               />
             </svg>
           </button>
+          <div ref={settingsRef} className="block sm:hidden relative">
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen((prev) => !prev)}
+              aria-label="تنظیمات"
+              title="تنظیمات"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 cursor-pointer"
+            >
+              <img src={Setting} alt="" width={20} />
+            </button>
+
+            {isSettingsOpen && (
+              <div className="absolute left-0 top-full z-50 mt-2 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSettingsOpen(false);
+                    setIsProfileOpen(true);
+                  }}
+                  className="w-full px-4 py-3 text-right text-sm text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+                >
+                  پروفایل
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSettingsOpen(false);
+                    logout();
+                  }}
+                  className="w-full px-4 py-3 text-right text-sm text-red-500 transition hover:bg-red-50 cursor-pointer"
+                >
+                  خروج از حساب
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -243,6 +288,9 @@ export function ConversationList({
           </p>
         )}
       </div>
+      {isProfileOpen && (
+        <ProfileModal onClose={() => setIsProfileOpen(false)} />
+      )}
     </aside>
   );
 }

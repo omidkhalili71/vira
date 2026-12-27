@@ -4,6 +4,7 @@ import {
   createDirectConversation,
   createGroupConversation,
   getConversations,
+  hideDirectConversation,
   leaveGroup,
   removeGroupMember,
   transferGroupOwnership,
@@ -225,3 +226,41 @@ export function useTransferGroupOwnership() {
   });
 }
 
+export function useHideDirectConversation() {
+  const token = useAuthStore((state) => state.accessToken);
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (conversationId: string) => {
+      if (!token) {
+        throw new Error("Authentication required");
+      }
+
+      return hideDirectConversation(conversationId, token);
+    },
+
+    onSuccess: (_, conversationId) => {
+      queryClient.setQueryData<ConversationsResponse>(
+        ["conversations"],
+        (oldData) => {
+          if (!oldData) return oldData;
+
+          return {
+            ...oldData,
+            conversations: oldData.conversations.filter(
+              (conversation) => conversation.id !== conversationId,
+            ),
+          };
+        },
+      );
+
+      queryClient.invalidateQueries({
+        queryKey: ["conversations"],
+      });
+
+      queryClient.removeQueries({
+        queryKey: ["messages", conversationId],
+      });
+    },
+  });
+}

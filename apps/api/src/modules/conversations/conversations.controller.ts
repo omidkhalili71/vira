@@ -12,6 +12,7 @@ import {
   createDirectConversation,
   createGroupConversation,
   getUserConversations,
+  hideDirectConversation,
   leaveGroup,
   removeGroupMember,
   transferGroupOwnership,
@@ -33,6 +34,21 @@ export async function createDirect(req: AuthRequest, res: Response) {
       req.userId!,
       result.data,
     );
+
+    const io = req.app.get("io") as Server;
+    const conversationId = conversation.id;
+
+    // اضافه کردن تمام Socketهای دو کاربر به Room گفتگو
+    for (const member of conversation.members) {
+      const userRoom = `user:${member.userId}`;
+
+      io.in(userRoom).socketsJoin(conversationId);
+
+      // اطلاع‌رسانی برای به‌روزرسانی لیست گفتگوها
+      io.to(userRoom).emit("conversations_updated", {
+        conversationId,
+      });
+    }
 
     return res.status(200).json({ conversation });
   } catch (error) {
@@ -67,6 +83,19 @@ export async function createGroup(req: AuthRequest, res: Response) {
       req.userId!,
       result.data,
     );
+
+    const io = req.app.get("io") as Server;
+    const conversationId = conversation.id;
+
+    for (const member of conversation.members) {
+      const userRoom = `user:${member.userId}`;
+
+      io.in(userRoom).socketsJoin(conversationId);
+
+      io.to(userRoom).emit("conversations_updated", {
+        conversationId,
+      });
+    }
 
     return res.status(201).json({ conversation });
   } catch (error) {
@@ -359,6 +388,41 @@ export async function transferOwnershipController(
 
     return res.status(500).json({
       message: "Could not transfer ownership",
+    });
+  }
+}
+
+export async function hideDirectConversationController(
+  req: AuthRequest,
+  res: Response,
+) {
+  try {
+    await hideDirectConversation(
+      req.userId!,
+      String(req.params.conversationId),
+    );
+
+    const io = req.app.get("io") as Server;
+
+    io.to(`user:${req.userId}`).emit("conversations_updated", {
+      conversationId: String(req.params.conversationId),
+    });
+
+    return res.json({ message: "Conversation deleted successfully" });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "DIRECT_CONVERSATION_NOT_FOUND"
+    ) {
+      return res.status(404).json({
+        message: "Direct conversation not found",
+      });
+    }
+
+    console.error("Hide direct conversation error:", error);
+
+    return res.status(500).json({
+      message: "Could not delete conversation",
     });
   }
 }
