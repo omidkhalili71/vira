@@ -99,12 +99,22 @@ export async function getMessages(
     throw new Error("CONVERSATION_ACCESS_DENIED");
   }
 
-  // اگر cursor ارسال شده، باید متعلق به همین گفت‌وگو باشد
+  const where = {
+    conversationId,
+    ...(membership.clearedAt
+      ? {
+          createdAt: {
+            gt: membership.clearedAt,
+          },
+        }
+      : {}),
+  };
+
   if (cursor) {
     const cursorMessage = await prisma.message.findFirst({
       where: {
         id: cursor,
-        conversationId,
+        ...where,
       },
       select: { id: true },
     });
@@ -115,7 +125,7 @@ export async function getMessages(
   }
 
   const messages = await prisma.message.findMany({
-    where: { conversationId },
+    where,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
     ...(cursor

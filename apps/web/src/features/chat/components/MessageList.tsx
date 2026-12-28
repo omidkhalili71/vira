@@ -52,7 +52,7 @@ export function MessageList({
     ).length;
 
     if (conversationType === "DIRECT") {
-      return readCount > 0 ? "خوانده شد" : "ارسال شد";
+      return readCount > 0 ? "✔✔" : "✔";
     }
 
     return `خوانده شده توسط ${readCount} از ${recipients.length} نفر`;

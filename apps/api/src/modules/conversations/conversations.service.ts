@@ -42,7 +42,19 @@ export async function createDirectConversation(
     },
   });
 
-  if (existing) return existing;
+  if (existing) {
+    await prisma.conversationMember.updateMany({
+      where: {
+        conversationId: existing.id,
+        userId,
+      },
+      data: {
+        hiddenAt: null,
+      },
+    });
+
+    return existing;
+  }
 
   try {
     return await prisma.conversation.create({
@@ -160,7 +172,7 @@ export async function getUserConversations(userId: string) {
   return prisma.conversation.findMany({
     where: {
       members: {
-        some: { userId, hiddenAt: null, },
+        some: { userId, hiddenAt: null },
       },
     },
     orderBy: {
@@ -480,6 +492,7 @@ export async function hideDirectConversation(
     },
     data: {
       hiddenAt: new Date(),
+      clearedAt: new Date(),
     },
   });
 }

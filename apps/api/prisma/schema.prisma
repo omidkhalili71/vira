@@ -59,6 +59,7 @@ model ConversationMember {
   joinedAt       DateTime   @default(now())
   lastReadAt     DateTime?
   hiddenAt       DateTime?
+  clearedAt      DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
