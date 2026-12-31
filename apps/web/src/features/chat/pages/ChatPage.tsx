@@ -299,7 +299,11 @@ export function ChatPage() {
     }, [queryClient, conversationId, user?.id]);
 
 
-    function handleSendMessage(content: string, imageUrl?: string) {
+    function handleSendMessage(
+        content: string,
+        imageUrl?: string,
+        audioUrl?: string
+    ) {
         const socket = getSocket();
 
         if (!socket?.connected || !conversationId) {
@@ -315,6 +319,7 @@ export function ChatPage() {
                 conversationId,
                 content,
                 imageUrl,
+                audioUrl,
                 replyToId: replyingTo?.id,
             },
             (result: {
@@ -562,11 +567,22 @@ export function ChatPage() {
             )
             : null;
 
+    const selectedOtherUserId =
+        selectedConversation?.type === "DIRECT"
+            ? selectedConversation.members.find(
+                (member) => member.userId !== user.id
+            )?.userId ?? ""
+            : "";
+
+    const isSelectedOnline = selectedOtherUserId
+        ? onlineUserIds.includes(selectedOtherUserId)
+        : false;
+
 
     return (
         <main
             dir="rtl"
-            className="flex h-screen overflow-hidden bg-slate-100"
+            className="flex h-screen overflow-hidden bg-[#eef3f0]"
         >
             <ConversationList
                 conversations={conversations}
@@ -588,7 +604,7 @@ export function ChatPage() {
                 min-w-0 flex-1 flex-col
                 `}
             >
-                <header className="flex min-h-17 items-center justify-between gap-2 border-b border-[#eeede9] bg-white px-3 py-3 sm:min-h-19 sm:px-7">
+                <header className="flex min-h-17 items-center justify-between gap-2 border-b border-[#e6ece8] bg-white/85 px-3 py-3 backdrop-blur-md sm:min-h-19 sm:px-8">
                     <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                         {selectedConversation && (
                             <button
@@ -618,46 +634,56 @@ export function ChatPage() {
 
                         {selectedConversation && (
                             <>
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-lg font-bold text-blue-700 sm:h-11 sm:w-11">
-                                    {selectedAvatarUrl ? (
-                                        <img
-                                            src={selectedAvatarUrl}
-                                            alt=""
-                                            className="h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        selectedConversationName?.charAt(0)
-                                    )}
+                                <div className="relative h-10 w-10 shrink-0 sm:h-11 sm:w-11">
+                                    <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 text-lg font-bold text-emerald-700 ring-2 ring-white sm:text-xl">
+                                        {selectedAvatarUrl ? (
+                                            <img
+                                                src={selectedAvatarUrl}
+                                                alt=""
+                                                className="h-full w-full object-cover"
+                                            />
+                                        ) : (
+                                            selectedConversationName?.charAt(0)
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="min-w-0">
-                                    <h2 className="truncate text-sm font-bold text-[#292929] sm:text-base">
+                                    <h2 className="truncate text-sm font-extrabold text-slate-800 sm:text-base">
                                         {selectedConversationName}
                                     </h2>
 
-                                    <p className="mt-1 truncate text-[11px] text-slate-500 sm:text-xs">
-                                        {selectedConversation.type === "GROUP"
-                                            ? `${selectedConversation.members.length} عضو`
-                                            : onlineUserIds.includes(
-                                                selectedConversation.members.find(
-                                                    (member) => member.userId !== user.id
-                                                )?.userId ?? ""
-                                            )
-                                                ? "آنلاین"
-                                                : "آخرین بازدید"}
+                                    <p className={`mt-1 flex items-center gap-1.5 truncate text-[11px] sm:text-xs ${selectedConversation.type === "DIRECT" && isSelectedOnline ? "font-medium text-emerald-600" : "text-slate-400"}`}>
+                                        {selectedConversation.type === "GROUP" ? (
+                                            `${selectedConversation.members.length} عضو`
+                                        ) : isSelectedOnline ? (
+                                            <>
+                                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                                آنلاین
+                                            </>
+                                        ) : (
+                                            "آفلاین"
+                                        )}
                                     </p>
                                 </div>
                             </>
                         )}
 
                         {!selectedConversation && (
-                            <div>
-                                <h2 className="font-bold text-[#292929]">
-                                    ویرا
-                                </h2>
-                                <p className="text-xs text-slate-400">
-                                    یک گفتگو انتخاب کنید
-                                </p>
+                            <div className="flex items-center gap-3">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1ca35c] to-[#0b7a44] text-white shadow-md shadow-emerald-700/25">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a8.5 8.5 0 0 1-12.3 7.6L3 21l1.4-5.7A8.5 8.5 0 1 1 21 12Z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 className="text-base font-extrabold text-slate-800">
+                                        ویرا
+                                    </h2>
+                                    <p className="text-xs text-slate-400">
+                                        یک گفتگو انتخاب کنید
+                                    </p>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -667,7 +693,7 @@ export function ChatPage() {
                             <button
                                 type="button"
                                 onClick={() => setIsGroupMembersOpen(true)}
-                                className="rounded-lg border border-slate-200 px-2 py-2 text-[11px] text-slate-600 hover:bg-slate-50 sm:rounded-xl sm:px-3 sm:text-xs"
+                                className="rounded-full border border-[#e3e9e5] bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 sm:px-4 sm:text-xs"
                             >
                                 اعضای گروه
                             </button>
@@ -691,7 +717,7 @@ export function ChatPage() {
                                 disabled={hideDirectMutation.isPending}
                                 title="حذف گفتگو"
                                 aria-label="حذف گفتگو"
-                                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                                className="flex h-10 w-10 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                             >
                                 <svg
                                     viewBox="0 0 24 24"
@@ -715,20 +741,20 @@ export function ChatPage() {
                                 onClick={() => setIsSettingsOpen((prev) => !prev)}
                                 aria-label="تنظیمات"
                                 title="تنظیمات"
-                                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 cursor-pointer"
+                                className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition hover:bg-[#f1f5f3] hover:text-emerald-700 cursor-pointer"
                             >
                                 <img src={Setting} alt="" width={20} />
                             </button>
 
                             {isSettingsOpen && (
-                                <div className="absolute left-0 top-full z-50 mt-2 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                                <div className="animate-pop-in absolute left-0 top-full z-50 mt-2 w-44 overflow-hidden rounded-2xl border border-slate-100 bg-white p-1.5 shadow-xl shadow-slate-900/10">
                                     <button
                                         type="button"
                                         onClick={() => {
                                             setIsSettingsOpen(false);
                                             setIsProfileOpen(true);
                                         }}
-                                        className="w-full px-4 py-3 text-right text-sm text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+                                        className="w-full rounded-xl px-3 py-2.5 text-right text-sm text-slate-700 transition hover:bg-[#f1f5f3] cursor-pointer"
                                     >
                                         پروفایل
                                     </button>
@@ -739,7 +765,7 @@ export function ChatPage() {
                                             setIsSettingsOpen(false);
                                             logout();
                                         }}
-                                        className="w-full px-4 py-3 text-right text-sm text-red-500 transition hover:bg-red-50 cursor-pointer"
+                                        className="w-full rounded-xl px-3 py-2.5 text-right text-sm text-red-500 transition hover:bg-red-50 cursor-pointer"
                                     >
                                         خروج از حساب
                                     </button>
@@ -752,11 +778,25 @@ export function ChatPage() {
 
                 <div className="flex flex-1 flex-col overflow-hidden">
                     {!selectedConversation ? (
-                        <div className="flex flex-1 items-center justify-center text-slate-400">
-                            برای شروع، یک گفتگو انتخاب کنید.
+                        <div className="chat-canvas flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+                            <div className="flex h-20 w-20 items-center justify-center rounded-[28px] bg-gradient-to-br from-[#1ca35c] to-[#0b7a44] text-white shadow-xl shadow-emerald-700/25">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-10 w-10">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a8.5 8.5 0 0 1-12.3 7.6L3 21l1.4-5.7A8.5 8.5 0 1 1 21 12Z" />
+                                    <path strokeLinecap="round" d="M8.5 11h.01M12 11h.01M15.5 11h.01" />
+                                </svg>
+                            </div>
+
+                            <div>
+                                <h3 className="text-lg font-extrabold text-slate-800">
+                                    به ویرا خوش آمدید
+                                </h3>
+                                <p className="mt-1.5 text-sm text-slate-400">
+                                    برای شروع، یک گفتگو انتخاب کنید.
+                                </p>
+                            </div>
                         </div>
                     ) : messagesLoading ? (
-                        <div className="flex flex-1 items-center justify-center">
+                        <div className="chat-canvas flex flex-1 items-center justify-center text-sm text-slate-400">
                             در حال دریافت پیام‌ها...
                         </div>
                     ) : (
@@ -771,7 +811,7 @@ export function ChatPage() {
                         />
                     )}
                     {typingUsers.length > 0 && (
-                        <p className="px-5 pb-2 text-xs text-indigo-600">
+                        <p className="bg-[#eef3f0] px-5 pb-2 text-xs font-medium text-emerald-600 sm:px-8">
                             {typingUsers.length === 1
                                 ? "در حال تایپ..."
                                 : `${typingUsers.length} نفر در حال تایپ هستند...`}

@@ -4,6 +4,7 @@ export interface Message {
   id: string;
   content: string;
   imageUrl: string | null;
+  audioUrl: string | null;
   createdAt: string;
   updatedAt: string;
   editedAt: string | null;
@@ -20,6 +21,7 @@ export interface Message {
     id: string;
     content: string;
     imageUrl?: string | null;
+    audioUrl?: string | null;
     sender: {
       id: string;
       displayName: string;

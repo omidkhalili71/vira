@@ -25,6 +25,7 @@ export async function createMessage(req: AuthRequest, res: Response) {
       parsed.data.content,
       parsed.data.replyToId,
       parsed.data.imageUrl,
+      parsed.data.audioUrl,
     );
 
     return res.status(201).json({ message });

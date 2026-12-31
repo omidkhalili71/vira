@@ -2,6 +2,8 @@ import { Router } from "express";
 import { authenticate } from "../../middlewares/auth.middleware.js";
 import {
   handleUploadError,
+  uploadAudioController,
+  uploadAudioMiddleware,
   uploadImageController,
   uploadImageMiddleware,
 } from "./uploads.controller.js";
@@ -15,6 +17,13 @@ router.post(
   uploadImageMiddleware,
   handleUploadError,
   uploadImageController,
+);
+
+router.post(
+  "/audio",
+  uploadAudioMiddleware,
+  handleUploadError,
+  uploadAudioController,
 );
 
 export default router;

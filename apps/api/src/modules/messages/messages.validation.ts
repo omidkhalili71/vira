@@ -9,12 +9,22 @@ export const sendMessageSchema = z
       .startsWith("/uploads/")
       .max(255)
       .optional(),
+    audioUrl: z
+      .string()
+      .trim()
+      .startsWith("/uploads/")
+      .max(255)
+      .optional(),
     replyToId: z.string().min(1).optional(),
   })
-  .refine((data) => data.content.length > 0 || Boolean(data.imageUrl), {
-    message: "Message content or image is required",
-    path: ["content"],
-  });
+  .refine(
+    (data) =>
+      data.content.length > 0 || Boolean(data.imageUrl) || Boolean(data.audioUrl),
+    {
+      message: "Message content, image or audio is required",
+      path: ["content"],
+    },
+  );
 
 export const getMessagesSchema = z.object({
   cursor: z.string().optional(),

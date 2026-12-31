@@ -32,8 +32,9 @@ export async function sendMessage(
   content: string,
   replyToId?: string,
   imageUrl?: string,
+  audioUrl?: string,
 ) {
-  if (!content.trim() && !imageUrl) {
+  if (!content.trim() && !imageUrl && !audioUrl) {
     throw new Error("MESSAGE_CONTENT_REQUIRED");
   }
 
@@ -73,9 +74,12 @@ export async function sendMessage(
       data: {
         content,
         imageUrl: imageUrl ?? null,
+        audioUrl: audioUrl ?? null,
         conversationId,
         senderId: userId,
         replyToId: replyToId ?? null,
+        // از ساعت سرور برنامه استفاده می‌کنیم تا با clearedAt هم‌منبع باشد.
+        createdAt: new Date(),
       },
       include: messageInclude,
     });

@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuthStore } from "../auth.store";
 import { useUpdateProfile } from "../auth.hooks";
-import { resolveMediaUrl, uploadImage } from "../../../lib/api";
+import {
+  getImageFileError,
+  resolveMediaUrl,
+  uploadImage,
+} from "../../../lib/api";
 
 interface ProfileModalProps {
   onClose: () => void;
@@ -40,17 +44,10 @@ export function ProfileModal({ onClose }: ProfileModalProps) {
 
     setAvatarError(null);
 
-    if (
-      !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
-        file.type
-      )
-    ) {
-      setAvatarError("فقط عکس JPEG، PNG، WebP یا GIF مجاز است.");
-      return;
-    }
+    const fileError = getImageFileError(file);
 
-    if (file.size > 10 * 1024 * 1024) {
-      setAvatarError("حجم عکس نباید بیشتر از ۱۰ مگابایت باشد.");
+    if (fileError) {
+      setAvatarError(fileError);
       return;
     }
 

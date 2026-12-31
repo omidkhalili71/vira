@@ -21,12 +21,22 @@ const socketMessageSchema = z
       .startsWith("/uploads/")
       .max(255)
       .optional(),
+    audioUrl: z
+      .string()
+      .trim()
+      .startsWith("/uploads/")
+      .max(255)
+      .optional(),
     replyToId: z.string().min(1).optional(),
   })
-  .refine((data) => data.content.length > 0 || Boolean(data.imageUrl), {
-    message: "Message content or image is required",
-    path: ["content"],
-  });
+  .refine(
+    (data) =>
+      data.content.length > 0 || Boolean(data.imageUrl) || Boolean(data.audioUrl),
+    {
+      message: "Message content, image or audio is required",
+      path: ["content"],
+    },
+  );
 
 type SendMessageAck = (result: {
   success: boolean;
@@ -185,7 +195,8 @@ export function registerMessageHandlers(
     }
 
     try {
-      const { conversationId, content, replyToId, imageUrl } = parsed.data;
+      const { conversationId, content, replyToId, imageUrl, audioUrl } =
+        parsed.data;
 
       stopTyping(conversationId);
 
@@ -195,6 +206,7 @@ export function registerMessageHandlers(
         content,
         replyToId,
         imageUrl,
+        audioUrl,
       );
 
       const conversation = await prisma.conversation.findUnique({

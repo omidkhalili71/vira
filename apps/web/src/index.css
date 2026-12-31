@@ -1,5 +1,44 @@
+@import url("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 body {
-    font-family: "Shabnam";
+    font-family: "Vazirmatn", "Shabnam", Tahoma, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #d3ddd7 transparent;
+}
+
+::selection {
+    background: #bbf7d0;
+    color: #064e3b;
+}
+
+.chat-canvas {
+    background-color: #f1f5f2;
+    background-image:
+        radial-gradient(rgba(11, 122, 68, 0.09) 1px, transparent 1px),
+        linear-gradient(180deg, #f6f9f7 0%, #ebf1ee 100%);
+    background-size: 22px 22px, 100% 100%;
+}
+
+audio {
+    accent-color: #0b8a52;
+}
+
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.animate-pop-in {
+    animation: pop-in 0.16s ease-out;
 }

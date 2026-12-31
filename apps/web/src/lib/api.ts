@@ -30,15 +30,51 @@ export function resolveMediaUrl(url: string | null | undefined) {
   return `${API_ORIGIN}${url}`;
 }
 
+const allowedImageTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+];
+
+const maxImageSize = 10 * 1024 * 1024;
+
+export function getImageFileError(file: File) {
+  if (!allowedImageTypes.includes(file.type)) {
+    return "فقط عکس JPEG، PNG، WebP یا GIF مجاز است.";
+  }
+
+  if (file.size > maxImageSize) {
+    return "حجم عکس نباید بیشتر از ۱۰ مگابایت باشد.";
+  }
+
+  return null;
+}
+
 export async function uploadImage(file: File) {
   const formData = new FormData();
 
   formData.append("image", file);
 
   const response = await api.post<{ url: string }>("/uploads/image", formData, {
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+
+  return response.data.url;
+}
+
+export async function uploadAudio(blob: Blob) {
+  const formData = new FormData();
+  const extension = blob.type.includes("ogg")
+    ? "ogg"
+    : blob.type.includes("mp4")
+      ? "m4a"
+      : "webm";
+
+  formData.append("audio", blob, `voice.${extension}`);
+
+  const response = await api.post<{ url: string }>("/uploads/audio", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
   });
 
   return response.data.url;
