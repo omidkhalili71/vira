@@ -20,6 +20,7 @@ export interface ConversationMember {
 export interface LastMessage {
   id: string;
   content: string;
+  imageUrl?: string | null;
   createdAt: string;
   senderId: string;
 }

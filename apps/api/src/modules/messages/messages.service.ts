@@ -31,7 +31,12 @@ export async function sendMessage(
   conversationId: string,
   content: string,
   replyToId?: string,
+  imageUrl?: string,
 ) {
+  if (!content.trim() && !imageUrl) {
+    throw new Error("MESSAGE_CONTENT_REQUIRED");
+  }
+
   // بررسی عضویت کاربر در گفت‌وگو
   const membership = await prisma.conversationMember.findUnique({
     where: {
@@ -49,11 +54,14 @@ export async function sendMessage(
   // ثبت پیام و به‌روزرسانی زمان آخرین فعالیت گفت‌وگو
   return prisma.$transaction(async (tx) => {
     if (replyToId) {
-      const originalMessage = await prisma.message.findFirst({
+      const originalMessage = await tx.message.findFirst({
         where: {
           id: replyToId,
           conversationId,
           deletedAt: null,
+          ...(membership.clearedAt
+            ? { createdAt: { gt: membership.clearedAt } }
+            : {}),
         },
       });
 
@@ -64,6 +72,7 @@ export async function sendMessage(
     const message = await tx.message.create({
       data: {
         content,
+        imageUrl: imageUrl ?? null,
         conversationId,
         senderId: userId,
         replyToId: replyToId ?? null,
@@ -76,7 +85,41 @@ export async function sendMessage(
       data: { updatedAt: new Date() },
     });
 
-    return message;
+    // فعال‌سازی دوباره عضویت پنهان‌شده در گفتگوی مستقیم؛ clearedAt حفظ می‌شود.
+    const conversation = await tx.conversation.findUnique({
+      where: { id: conversationId },
+      select: { type: true },
+    });
+
+    let reactivatedUserIds: string[] = [];
+
+    if (conversation?.type === "DIRECT") {
+      const hiddenMembers = await tx.conversationMember.findMany({
+        where: {
+          conversationId,
+          userId: { not: userId },
+          hiddenAt: { not: null },
+        },
+        select: { userId: true },
+      });
+
+      if (hiddenMembers.length > 0) {
+        reactivatedUserIds = hiddenMembers.map((member) => member.userId);
+
+        await tx.conversationMember.updateMany({
+          where: {
+            conversationId,
+            userId: { in: reactivatedUserIds },
+            hiddenAt: { not: null },
+          },
+          data: {
+            hiddenAt: null,
+          },
+        });
+      }
+    }
+
+    return { message, reactivatedUserIds };
   });
 }
 
@@ -168,6 +211,9 @@ export async function markMessagesAsRead(
   const unreadMessages = await prisma.message.findMany({
     where: {
       conversationId,
+      ...(membership.clearedAt
+        ? { createdAt: { gt: membership.clearedAt } }
+        : {}),
       senderId: {
         not: userId,
       },

@@ -19,11 +19,12 @@ export async function createMessage(req: AuthRequest, res: Response) {
   }
 
   try {
-    const message = await sendMessage(
+    const { message } = await sendMessage(
       req.userId!,
       String(req.params.conversationId),
       parsed.data.content,
       parsed.data.replyToId,
+      parsed.data.imageUrl,
     );
 
     return res.status(201).json({ message });

@@ -54,7 +54,9 @@ export async function getCurrentUser(token: string) {
 }
 
 export interface UpdateProfileInput {
-  displayName: string;
+  displayName?: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
 }
 
 export async function updateProfile(data: UpdateProfileInput) {

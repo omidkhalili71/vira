@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import type { Message } from "../messages.api";
+import { resolveMediaUrl } from "../../../lib/api";
 
 interface Props {
   messages: Message[];
@@ -76,12 +77,12 @@ export function MessageList({
             <div className="group min-w-0 max-w-[90%] sm:max-w-[70%]">
               <div
                 className={`min-w-0 rounded-2xl px-3 py-2.5 shadow-sm sm:px-4 sm:py-3 ${isMine
-                  ? "rounded-tr-md bg-[#2450d5] text-white"
+                  ? "rounded-tr-md bg-[#267e14] text-white"
                   : "rounded-tl-md border border-[#e8e6e0] bg-white text-[#292929]"
                   }`}
               >
                 {showSenderName && (
-                  <p className="mb-1 text-xs font-semibold text-[#2450d5]">
+                  <p className="mb-1 text-xs font-semibold text-[#267e14]">
                     {message.sender.displayName}
                   </p>
                 )}
@@ -89,7 +90,7 @@ export function MessageList({
                   <div
                     className={`mb-2 rounded-lg border-r-[3px] p-2.5 text-xs sm:mb-3 ${isMine
                       ? "border-white/60 bg-white/10"
-                      : "border-[#2450d5] bg-[#f5f5f5]"
+                      : "border-[#267e14] bg-[#f5f5f5]"
                       }`}
                   >
                     <p className="mb-1 font-semibold">
@@ -98,7 +99,9 @@ export function MessageList({
 
                     <p dir="auto" className="break-words opacity-75">
                       {message.replyTo.content ||
-                        "این پیام حذف شده است."}
+                        (message.replyTo.imageUrl
+                          ? "عکس"
+                          : "این پیام حذف شده است.")}
                     </p>
                   </div>
                 )}
@@ -136,7 +139,7 @@ export function MessageList({
                         type="button"
                         disabled={!editedContent.trim()}
                         onClick={() => handleEdit(message.id)}
-                        className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#2450d5] transition hover:bg-slate-100 disabled:opacity-50"
+                        className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#267e14] transition hover:bg-slate-100 disabled:opacity-50"
                       >
                         ذخیره
                       </button>
@@ -144,12 +147,30 @@ export function MessageList({
                   </div>
                 ) : (
                   <>
-                    <p
-                      dir="auto"
-                      className="whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]"
-                    >
-                      {message.content}
-                    </p>
+                    {message.imageUrl && (
+                      <a
+                        href={resolveMediaUrl(message.imageUrl) ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mb-1.5 block"
+                      >
+                        <img
+                          src={resolveMediaUrl(message.imageUrl) ?? undefined}
+                          alt="عکس"
+                          loading="lazy"
+                          className="max-h-80 w-auto max-w-full rounded-xl object-contain"
+                        />
+                      </a>
+                    )}
+
+                    {message.content && (
+                      <p
+                        dir="auto"
+                        className="whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]"
+                      >
+                        {message.content}
+                      </p>
+                    )}
 
                     {message.editedAt && (
                       <span className="mt-1 block text-[10px] opacity-60">
@@ -194,16 +215,18 @@ export function MessageList({
 
                   {isMine && (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingMessageId(message.id);
-                          setEditedContent(message.content);
-                        }}
-                        className="py-1 text-slate-500 transition hover:text-indigo-600"
-                      >
-                        ویرایش
-                      </button>
+                      {message.content && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMessageId(message.id);
+                            setEditedContent(message.content);
+                          }}
+                          className="py-1 text-slate-500 transition hover:text-indigo-600"
+                        >
+                          ویرایش
+                        </button>
+                      )}
 
                       <button
                         type="button"

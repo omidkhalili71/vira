@@ -23,6 +23,7 @@ import { NewGroupModal } from "../components/NewGroupModal";
 import { usePresenceStore } from "../presence.store";
 import { GroupMembers } from "../components/GroupMembers";
 import { ProfileModal } from "../../auth/components/ProfileModal";
+import { resolveMediaUrl } from "../../../lib/api";
 
 import Setting from "../../../assets/images/settings.svg"
 
@@ -88,6 +89,8 @@ export function ChatPage() {
                 }
             );
 
+            let conversationFound = false;
+
             queryClient.setQueryData<ConversationsResponse>(
                 ["conversations"],
                 (oldData) => {
@@ -98,6 +101,8 @@ export function ChatPage() {
                             if (conversation.id !== message.conversationId) {
                                 return conversation;
                             }
+
+                            conversationFound = true;
 
                             return {
                                 ...conversation,
@@ -125,6 +130,13 @@ export function ChatPage() {
                     };
                 }
             );
+
+            // گفتگوی پنهان‌شده دوباره فعال شده است؛ لیست را از سرور بگیر.
+            if (!conversationFound) {
+                queryClient.invalidateQueries({
+                    queryKey: ["conversations"],
+                });
+            }
 
             if (
                 message.conversationId === conversationId &&
@@ -287,7 +299,7 @@ export function ChatPage() {
     }, [queryClient, conversationId, user?.id]);
 
 
-    function handleSendMessage(content: string) {
+    function handleSendMessage(content: string, imageUrl?: string) {
         const socket = getSocket();
 
         if (!socket?.connected || !conversationId) {
@@ -302,6 +314,7 @@ export function ChatPage() {
             {
                 conversationId,
                 content,
+                imageUrl,
                 replyToId: replyingTo?.id,
             },
             (result: {
@@ -540,6 +553,15 @@ export function ChatPage() {
             )?.user.displayName ?? "کاربر"
         : null;
 
+    const selectedAvatarUrl =
+        selectedConversation?.type === "DIRECT"
+            ? resolveMediaUrl(
+                selectedConversation.members.find(
+                    (member) => member.userId !== user.id
+                )?.user.avatarUrl
+            )
+            : null;
+
 
     return (
         <main
@@ -596,8 +618,16 @@ export function ChatPage() {
 
                         {selectedConversation && (
                             <>
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-lg font-bold text-blue-700 sm:h-11 sm:w-11">
-                                    {selectedConversationName?.charAt(0)}
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-lg font-bold text-blue-700 sm:h-11 sm:w-11">
+                                    {selectedAvatarUrl ? (
+                                        <img
+                                            src={selectedAvatarUrl}
+                                            alt=""
+                                            className="h-full w-full object-cover"
+                                        />
+                                    ) : (
+                                        selectedConversationName?.charAt(0)
+                                    )}
                                 </div>
 
                                 <div className="min-w-0">

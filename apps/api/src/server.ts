@@ -11,6 +11,8 @@ import { authenticateSocket } from "./socket/socket.auth.js";
 import type { AuthenticatedSocket } from "./socket/socket.auth.js";
 import { registerMessageHandlers } from "./socket/socket.handlers.js";
 import userRoutes from "./modules/users/users.routes.js";
+import uploadRoutes from "./modules/uploads/uploads.routes.js";
+import { uploadsDir } from "./modules/uploads/uploads.service.js";
 import {
   addUserConnection,
   removeUserConnection,
@@ -45,6 +47,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/conversations", conversationRoutes);
 app.use("/api/conversations/:conversationId/messages", messageRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/uploads", uploadRoutes);
+app.use("/uploads", express.static(uploadsDir));
 
 app.get("/health", (_req, res) => {
   res.json({

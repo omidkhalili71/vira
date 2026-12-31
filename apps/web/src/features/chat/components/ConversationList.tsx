@@ -3,6 +3,7 @@ import type { Conversation } from "../chat.api";
 import { ProfileModal } from "../../auth/components/ProfileModal";
 import Setting from "../../../assets/images/settings.svg"
 import { useLogout } from "../../auth/auth.hooks";
+import { resolveMediaUrl } from "../../../lib/api";
 
 interface Props {
   conversations: Conversation[];
@@ -115,7 +116,7 @@ export function ConversationList({
             className="
               fixed bottom-6 left-5 z-20
               flex h-14 w-14 items-center justify-center
-              rounded-full bg-[#2450d5]
+              rounded-full bg-[#267e14]
               text-2xl text-white shadow-lg
               transition hover:bg-blue-700 active:scale-95
               md:static md:h-10 md:w-10 md:rounded-xl pt-1.5
@@ -222,6 +223,11 @@ export function ConversationList({
           const avatarColor =
             avatarColors[index % avatarColors.length];
 
+          const avatarUrl =
+            conversation.type === "DIRECT"
+              ? resolveMediaUrl(otherMember?.user.avatarUrl)
+              : null;
+
           return (
             <button
               key={conversation.id}
@@ -238,9 +244,17 @@ export function ConversationList({
             >
               {/* Avatar */}
               <div
-                className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold ${avatarColor}`}
+                className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full text-lg font-semibold ${avatarColor}`}
               >
-                {name.charAt(0)}
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  name.charAt(0)
+                )}
 
                 {isOnline && (
                   <span className="absolute bottom-0 left-0 h-3 w-3 rounded-full border-2 border-white bg-green-500" />
@@ -263,14 +277,16 @@ export function ConversationList({
 
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <p className="truncate text-xs text-slate-500">
-                    {lastMessage?.content ??
-                      (isOnline
+                    {lastMessage
+                      ? lastMessage.content ||
+                      (lastMessage.imageUrl ? "عکس" : "")
+                      : isOnline
                         ? "آنلاین"
-                        : "هنوز پیامی ارسال نشده")}
+                        : "هنوز پیامی ارسال نشده"}
                   </p>
 
                   {unreadCount > 0 && (
-                    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#2450d5] px-1.5 text-[10px] font-semibold text-white">
+                    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#267e14] px-1.5 text-[10px] font-semibold text-white">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}

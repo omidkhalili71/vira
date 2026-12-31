@@ -11,11 +11,22 @@ import {
 import { sendMessageSchema } from "../modules/messages/messages.validation.js";
 import { prisma } from "../config/prisma.js";
 
-const socketMessageSchema = z.object({
-  conversationId: z.string().min(1),
-  content: z.string().trim().min(1).max(5000),
-  replyToId: z.string().min(1).optional(),
-});
+const socketMessageSchema = z
+  .object({
+    conversationId: z.string().min(1),
+    content: z.string().trim().max(5000).default(""),
+    imageUrl: z
+      .string()
+      .trim()
+      .startsWith("/uploads/")
+      .max(255)
+      .optional(),
+    replyToId: z.string().min(1).optional(),
+  })
+  .refine((data) => data.content.length > 0 || Boolean(data.imageUrl), {
+    message: "Message content or image is required",
+    path: ["content"],
+  });
 
 type SendMessageAck = (result: {
   success: boolean;
@@ -174,18 +185,70 @@ export function registerMessageHandlers(
     }
 
     try {
-      const { conversationId, content, replyToId } = parsed.data;
+      const { conversationId, content, replyToId, imageUrl } = parsed.data;
 
       stopTyping(conversationId);
 
-      const message = await sendMessage(
+      const { message, reactivatedUserIds } = await sendMessage(
         socket.userId,
         conversationId,
         content,
         replyToId,
+        imageUrl,
       );
 
-      io.to(conversationId).emit("new_message", message);
+      const conversation = await prisma.conversation.findUnique({
+        where: { id: conversationId },
+        select: {
+          type: true,
+          members: {
+            select: {
+              userId: true,
+              clearedAt: true,
+            },
+          },
+        },
+      });
+
+      if (conversation?.type === "DIRECT") {
+        // ارسال بر اساس مرز دید هر عضو، مستقل از Room گفتگو.
+        const createdAt = new Date(message.createdAt).getTime();
+
+        for (const member of conversation.members) {
+          const clearedAtTime = member.clearedAt
+            ? new Date(member.clearedAt).getTime()
+            : null;
+
+          if (clearedAtTime !== null && createdAt <= clearedAtTime) {
+            continue;
+          }
+
+          const replyToTime = message.replyTo
+            ? new Date(message.replyTo.createdAt).getTime()
+            : null;
+
+          const payload =
+            message.replyTo &&
+            clearedAtTime !== null &&
+            replyToTime !== null &&
+            replyToTime <= clearedAtTime
+              ? { ...message, replyTo: null, replyToId: null }
+              : message;
+
+          io.to(`user:${member.userId}`).emit("new_message", payload);
+        }
+
+        for (const userId of reactivatedUserIds) {
+          const userRoom = `user:${userId}`;
+
+          io.in(userRoom).socketsJoin(conversationId);
+          io.to(userRoom).emit("conversations_updated", {
+            conversationId,
+          });
+        }
+      } else {
+        io.to(conversationId).emit("new_message", message);
+      }
 
       ack?.({
         success: true,

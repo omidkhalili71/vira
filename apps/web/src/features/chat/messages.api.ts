@@ -3,6 +3,7 @@ import { api } from "../../lib/api";
 export interface Message {
   id: string;
   content: string;
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
   editedAt: string | null;
@@ -18,6 +19,7 @@ export interface Message {
   replyTo: {
     id: string;
     content: string;
+    imageUrl?: string | null;
     sender: {
       id: string;
       displayName: string;

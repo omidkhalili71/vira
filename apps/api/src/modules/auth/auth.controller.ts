@@ -124,6 +124,12 @@ export async function updateMe(req: AuthRequest, res: Response) {
       user,
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "PHONE_EXISTS") {
+      return res.status(409).json({
+        message: "Phone number already exists",
+      });
+    }
+
     console.error("Update profile error:", error);
 
     return res.status(500).json({

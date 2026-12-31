@@ -85,19 +85,48 @@ export async function updateUserProfile(
   userId: string,
   input: UpdateProfileInput,
 ) {
-  return prisma.user.update({
-    where: { id: userId },
-    data: {
-      displayName: input.displayName,
-    },
-    select: {
-      id: true,
-      displayName: true,
-      email: true,
-      phone: true,
-      avatarUrl: true,
-      createdAt: true,
-      lastSeenAt: true,
-    },
-  });
+  const data: {
+    displayName?: string;
+    phone?: string | null;
+    avatarUrl?: string | null;
+  } = {};
+
+  if (input.displayName !== undefined) {
+    data.displayName = input.displayName;
+  }
+
+  if (input.phone !== undefined) {
+    data.phone = input.phone === "" ? null : input.phone;
+  }
+
+  if (input.avatarUrl !== undefined) {
+    data.avatarUrl = input.avatarUrl === "" ? null : input.avatarUrl;
+  }
+
+  try {
+    return await prisma.user.update({
+      where: { id: userId },
+      data,
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        phone: true,
+        avatarUrl: true,
+        createdAt: true,
+        lastSeenAt: true,
+      },
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      throw new Error("PHONE_EXISTS");
+    }
+
+    throw error;
+  }
 }

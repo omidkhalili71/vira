@@ -75,6 +75,11 @@ export function useCreateDirectConversation() {
       queryClient.invalidateQueries({
         queryKey: ["conversations"],
       });
+
+      // پیام‌های قدیمی کش‌شده نباید پس از بازگشایی گفتگو نمایش داده شوند.
+      queryClient.removeQueries({
+        queryKey: ["messages", conversation.id],
+      });
     },
   });
 }

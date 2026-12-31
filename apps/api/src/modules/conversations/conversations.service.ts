@@ -43,6 +43,7 @@ export async function createDirectConversation(
   });
 
   if (existing) {
+    // فقط عضویت درخواست‌دهنده دوباره فعال می‌شود. clearedAt تغییر نمی‌کند.
     await prisma.conversationMember.updateMany({
       where: {
         conversationId: existing.id,
@@ -53,11 +54,11 @@ export async function createDirectConversation(
       },
     });
 
-    return existing;
+    return getDirectConversationForUser(directKey, userId);
   }
 
   try {
-    return await prisma.conversation.create({
+    const conversation = await prisma.conversation.create({
       data: {
         type: "DIRECT",
         directKey,
@@ -83,6 +84,12 @@ export async function createDirectConversation(
         },
       },
     });
+
+    return {
+      ...conversation,
+      messages: [],
+      _count: { messages: 0 },
+    };
   } catch (error) {
     // ممکن است دو درخواست هم‌زمان برای همین گفتگو برسند.
     // Unique constraint اجازه ساخت گفتگوی تکراری را نمی‌دهد.
@@ -94,26 +101,86 @@ export async function createDirectConversation(
     ) {
       const conversation = await prisma.conversation.findUnique({
         where: { directKey },
-        include: {
-          members: {
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  displayName: true,
-                  avatarUrl: true,
-                },
-              },
-            },
-          },
-        },
+        select: { id: true },
       });
 
-      if (conversation) return conversation;
+      if (conversation) {
+        await prisma.conversationMember.updateMany({
+          where: {
+            conversationId: conversation.id,
+            userId,
+          },
+          data: {
+            hiddenAt: null,
+          },
+        });
+
+        return getDirectConversationForUser(directKey, userId);
+      }
     }
 
     throw error;
   }
+}
+
+// گفتگوی مستقیم را با آخرین پیام و شمارش نخوانده‌های قابل مشاهده برای کاربر برمی‌گرداند.
+async function getDirectConversationForUser(directKey: string, userId: string) {
+  const conversation = await prisma.conversation.findUnique({
+    where: { directKey },
+    include: {
+      members: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              displayName: true,
+              avatarUrl: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!conversation) {
+    throw new Error("DIRECT_CONVERSATION_NOT_FOUND");
+  }
+
+  const membership = conversation.members.find(
+    (member) => member.userId === userId,
+  );
+  const clearedAt = membership?.clearedAt ?? null;
+
+  const visibleWhere = {
+    conversationId: conversation.id,
+    ...(clearedAt ? { createdAt: { gt: clearedAt } } : {}),
+  };
+
+  const [messages, unreadCount] = await Promise.all([
+    prisma.message.findMany({
+      where: visibleWhere,
+      take: 1,
+      orderBy: {
+        createdAt: "desc",
+      },
+    }),
+    prisma.message.count({
+      where: {
+        ...visibleWhere,
+        senderId: { not: userId },
+        deletedAt: null,
+        reads: {
+          none: { userId },
+        },
+      },
+    }),
+  ]);
+
+  return {
+    ...conversation,
+    messages,
+    _count: { messages: unreadCount },
+  };
 }
 
 export async function createGroupConversation(
@@ -169,7 +236,7 @@ export async function createGroupConversation(
 }
 
 export async function getUserConversations(userId: string) {
-  return prisma.conversation.findMany({
+  const conversations = await prisma.conversation.findMany({
     where: {
       members: {
         some: { userId, hiddenAt: null },
@@ -191,27 +258,48 @@ export async function getUserConversations(userId: string) {
           },
         },
       },
-      messages: {
-        take: 1,
-        orderBy: {
-          createdAt: "desc",
-        },
-      },
-      _count: {
-        select: {
-          messages: {
-            where: {
-              senderId: { not: userId },
-              deletedAt: null,
-              reads: {
-                none: { userId },
-              },
-            },
-          },
-        },
-      },
     },
   });
+
+  return Promise.all(
+    conversations.map(async (conversation) => {
+      const membership = conversation.members.find(
+        (member) => member.userId === userId,
+      );
+      const clearedAt = membership?.clearedAt ?? null;
+
+      const visibleWhere = {
+        conversationId: conversation.id,
+        ...(clearedAt ? { createdAt: { gt: clearedAt } } : {}),
+      };
+
+      const [messages, unreadCount] = await Promise.all([
+        prisma.message.findMany({
+          where: visibleWhere,
+          take: 1,
+          orderBy: {
+            createdAt: "desc",
+          },
+        }),
+        prisma.message.count({
+          where: {
+            ...visibleWhere,
+            senderId: { not: userId },
+            deletedAt: null,
+            reads: {
+              none: { userId },
+            },
+          },
+        }),
+      ]);
+
+      return {
+        ...conversation,
+        messages,
+        _count: { messages: unreadCount },
+      };
+    }),
+  );
 }
 
 export async function addGroupMember(
